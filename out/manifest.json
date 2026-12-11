@@ -1,0 +1,116 @@
+{
+  "variant": "6",
+  "seed": 6,
+  "operations": [
+    {
+      "modality": "rgb",
+      "name": "GaussianNoise",
+      "sigma_rgb": 10,
+      "sigma_ir_pct": 2.0
+    },
+    {
+      "modality": "ir",
+      "name": "GaussianNoise",
+      "sigma_rgb": 10,
+      "sigma_ir_pct": 2.0
+    },
+    {
+      "modality": "ir",
+      "name": "RayleighNoise",
+      "scale": 6
+    },
+    {
+      "modality": "ir",
+      "name": "ExponentialNoise",
+      "scale": 10
+    },
+    {
+      "modality": "both",
+      "name": "MedianFilter",
+      "k": 3
+    },
+    {
+      "modality": "rgb",
+      "name": "EqualizeY"
+    },
+    {
+      "modality": "ir",
+      "name": "EqualizeIR"
+    },
+    {
+      "modality": "rgb",
+      "name": "YIQAugment",
+      "dY": 15,
+      "sY": 1.05,
+      "sI": 1.1,
+      "sQ": 0.9
+    },
+    {
+      "modality": "rgb",
+      "name": "OtsuBinary"
+    },
+    {
+      "modality": "rgb",
+      "name": "ColorRestorer",
+      "ref_mean": [
+        141.3534393310547,
+        131.3544464111328,
+        115.92811584472656
+      ],
+      "ref_std": [
+        66.9118423461914,
+        68.84166717529297,
+        68.63204193115234
+      ]
+    },
+    {
+      "modality": "ir",
+      "name": "SobelUnsharp",
+      "k": 0.5,
+      "sigma": 1.2
+    },
+    {
+      "modality": "rgb",
+      "name": "PatchMixAlpha",
+      "patch": 64,
+      "border": 12,
+      "chess": false
+    },
+    {
+      "modality": "pair",
+      "name": "Affine",
+      "matrix": [
+        [
+          1.0274909734725952,
+          -0.07184915989637375,
+          17.59625244140625
+        ],
+        [
+          0.07184915989637375,
+          1.0274909734725952,
+          -36.0294189453125
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "modality": "both",
+      "name": "GammaExposure",
+      "gamma": 1.1,
+      "exposure": 0.95
+    },
+    {
+      "modality": "rgb",
+      "name": "WeatherOptics",
+      "fog_beta": 1.2,
+      "rain_angle": 20,
+      "rain_len": 20,
+      "motion_k": 9,
+      "defocus_k": 7
+    }
+  ]
+}
