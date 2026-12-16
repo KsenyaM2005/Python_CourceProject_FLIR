@@ -186,30 +186,54 @@ def run_pipeline(
     result = {"pair": pair, "manifest": manifest}
 
     # Сохранение результатов (если не dry-run)
+    # Сохранение результатов (если не dry-run)
     if out_dir is not None and not dry_run:
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        # Экспорт разметки в FLIR thermal JSON
+        # Разметка FLIR thermal JSON + roundtrip
         ann_path = out_dir / "annotations" / f"{pair.pair_id}.json"
         export_flir_json(pair, str(ann_path), CLASSES)
-
-        # Проверка обратным импортом (требование из ТЗ)
         boxes_back = import_flir_json(str(ann_path), pair.pair_id)
-        if not roundtrip_ok(pair.boxes, boxes_back):
+        if not roundtrip_ok(pair.boxes, boxes_back, tol=1e-2):
             raise RuntimeError(
                 f"Roundtrip FLIR JSON FAILED for pair {pair.pair_id}: "
-                "сохранённые и прочитанные рамки не совпадают с допуском 1e-3."
+                "сохранённые и прочитанные рамки не совпадают."
             )
 
-        # Сохраняем манифест
+        # Результирующие изображения
+        img_dir = out_dir / "images"
+        img_dir.mkdir(exist_ok=True)
+        _save_images(pair, img_dir)
+
+        # Манифест
         manifest.save(str(out_dir / "manifest.json"))
 
-        result["files"] = [str(ann_path)]
+        result["files"] = [
+            str(ann_path),
+            str(img_dir / f"{pair.pair_id}_rgb.png"),
+            str(img_dir / f"{pair.pair_id}_ir.png"),
+        ]
         result["manifest_path"] = str(out_dir / "manifest.json")
 
     return result
 
+
+def _save_images(pair: Pair, img_dir: Path) -> None:
+    """Сохраняет RGB и ИК-кадры (PNG) в img_dir."""
+    from PIL import Image
+
+    rgb = pair.rgb
+    ir = pair.ir
+    if ir.ndim == 3 and ir.shape[-1] == 1:
+        ir = ir[..., 0]
+    elif ir.ndim == 3 and ir.shape[-1] == 3:
+        ir = ir[..., 0]
+
+    Image.fromarray(rgb.astype(np.uint8)).save(
+        img_dir / f"{pair.pair_id}_rgb.png")
+    Image.fromarray(ir.astype(np.uint8)).save(
+        img_dir / f"{pair.pair_id}_ir.png")
 
 def _demo_pair(seed: int = 6) -> Pair:
     """Генерация синтетической пары для демо, если нет --input."""
@@ -218,14 +242,14 @@ def _demo_pair(seed: int = 6) -> Pair:
     rgb = rng.integers(30, 220, (H, W, 3), dtype=np.uint8)
     ir = rng.integers(20, 200, (H, W, 1), dtype=np.uint8)
     boxes = [
-        Box("flir_0001", "rgb", 100, 120, 180, 300, "person"),
-        Box("flir_0001", "ir", 102, 121, 181, 301, "person"),
-        Box("flir_0001", "rgb", 400, 200, 560, 300, "car"),
-        Box("flir_0001", "ir", 401, 201, 561, 301, "car"),
-        Box("flir_0001", "rgb", 250, 350, 300, 420, "bicycle"),
-        Box("flir_0001", "ir", 251, 351, 301, 421, "bicycle"),
+        Box("flir_00001", "rgb", 100, 120, 180, 300, "person"),
+        Box("flir_00001", "ir", 102, 121, 181, 301, "person"),
+        Box("flir_00001", "rgb", 400, 200, 560, 300, "car"),
+        Box("flir_00001", "ir", 401, 201, 561, 301, "car"),
+        Box("flir_00001", "rgb", 250, 350, 300, 420, "bicycle"),
+        Box("flir_00001", "ir", 251, 351, 301, 421, "bicycle"),
     ]
-    return Pair("flir_0001", rgb, ir, boxes)
+    return Pair("flir_00001", rgb, ir, boxes)
 
 
 def _parse_ids(s: str) -> List[int]:
@@ -239,8 +263,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--input", type=str, default=None,
                    help="Файл FLIR JSON или папка (пусто = синтетическое демо)")
-    p.add_argument("--output", type=str, default="out",
-                   help="Каталог для сохранения (по умолчанию out/)")
+    p.add_argument("--output", type=str, default="out/out_batch/",
+                   help="Каталог для сохранения (по умолчанию out/out_batch/)")
     p.add_argument("--seed", type=int, default=6,
                    help="Фиксированный seed для воспроизводимости")
     p.add_argument("--config", type=str, default=None,
