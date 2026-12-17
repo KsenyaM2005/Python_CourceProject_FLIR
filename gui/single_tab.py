@@ -18,6 +18,9 @@ class SingleTab(ttk.Frame):
         self._show_original = False   # текущий режим превью
         self._build()
 
+        self.folder_var.set(str(Path("data").resolve()))
+        self._refresh_pairs()
+
     # UI
     def _build(self):
         # Верх: выбор папки и индекса
