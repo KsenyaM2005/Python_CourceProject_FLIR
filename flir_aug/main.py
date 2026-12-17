@@ -47,7 +47,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "median": {"k": 3},
     "yiq": {"dY": 15, "sY": 1.05, "sI": 1.1, "sQ": 0.9},
     "unsharp": {"k": 0.5, "sigma": 1.2},
-    "patchmix": {"patch": 64, "border": 12, "chess": False},
+    "patchmix": {"p1": 64, "p2": 64, "border": 12, "chess": False, "prob": 0.5},
     "geometry": {"angle": 4, "scale": 1.03, "tx": 8, "ty": -6, "flip_h": False},
     "gamma_exp": {"gamma": 1.1, "exposure": 0.95},
     "weather": {"fog_beta": 1.2, "rain_angle": 20, "rain_len": 20,
@@ -158,11 +158,27 @@ def run_pipeline(
 
     # 13. Смешение патчами с α-переходом (на RGB)
     if active(13):
-        # Для смешения берём сдвинутую версию того же изображения
         imgB = np.roll(pair.rgb, 40, axis=1)
-        mixed = patch_mix_alpha(pair.rgb, imgB, rng=rng, **config["patchmix"])
+        pm = config["patchmix"]
+        # поддержка и старого ключа "patch", и нового "p1"/"p2"
+        if "p1" in pm:
+            p1, p2 = pm["p1"], pm.get("p2", pm["p1"])
+        else:
+            p1 = p2 = pm.get("patch", 64)
+        mixed = patch_mix_alpha(
+            pair.rgb, imgB,
+            p1=p1, p2=p2,
+            border=pm["border"],
+            rng=rng,
+            chess=pm.get("chess", False),
+            prob=pm.get("prob", 0.5),
+        )
         pair.rgb = mixed
-        manifest.add("rgb", {"name": "PatchMixAlpha", **config["patchmix"]})
+        manifest.add("rgb", {
+            "name": "PatchMixAlpha",
+            "p1": p1, "p2": p2, "border": pm["border"],
+            "chess": pm.get("chess", False), "prob": pm.get("prob", 0.5),
+        })
 
     # 14. Геометрические преобразования (согласованно для пары)
     if active(14):
